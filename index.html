@@ -67,6 +67,9 @@ details.cl .cb{padding:2px 2px 12px}
 .tile .ts{font-size:12px;color:var(--mute);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile .tb{position:absolute;top:8px;right:8px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
 .tile .tag{margin:0;font-size:11px;padding:2px 7px}
+.tile.memo{border-color:#e0a800;box-shadow:0 0 0 1px #e0a800 inset}
+.tile .tag.memo{background:#ffd84d;color:#5a4300;font-weight:800}
+.tile .tmemo{background:#fff4c2;border-left:4px solid #e0a800;border-radius:6px;padding:4px 7px;font-size:12.5px;font-weight:700;color:#5a4300;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile.warn{border-color:var(--orange);background:#fff8ee}
 .tile.zero{opacity:.55}
 .acts-v{display:flex;flex-direction:column;gap:8px;margin-top:14px}
@@ -981,7 +984,8 @@ const linesShort = o => o.lines.map(l=>`${esc(l.itemName)} ${fmtQ(l.qty)}${esc(l
 function orderTile(o, kind){
   const dn = o.lines[0].status==='配達済', ar = custArea(o.lines[0].customerId, o.lines[0].area);
   const tags = kind==='sale' ? (isCredit(o)?'<span class="tag r">掛け</span>':'')+(o.pay==='入金済'?'<span class="tag g">入金済</span>':'') : (dn?'<span class="tag g">配達済</span>':'');
-  return `<div class="tile ${dn&&kind!=='sale'?'zero':''}" data-ot="${kind}:${esc(o.id)}">${tags?`<div class="tb">${tags}</div>`:''}<div class="ti">${kind==='sale'?'🏠':kind==='order'?'📝':'📦'}</div><div class="tn">${esc(o.customerName)}</div><div class="ts">${ar?'📍'+esc(townOf(ar)||ar)+'<br>':''}${linesShort(o)}</div><div class="tv">${yen(o.total)}</div></div>`;
+  const note = String(o.lines[0].note||'').trim();
+  return `<div class="tile ${dn&&kind!=='sale'?'zero':''} ${note?'memo':''}" data-ot="${kind}:${esc(o.id)}">${(tags||note)?`<div class="tb">${note?'<span class="tag memo">📌 メモ</span>':''}${tags}</div>`:''}<div class="ti">${kind==='sale'?'🏠':kind==='order'?'📝':'📦'}</div><div class="tn">${esc(o.customerName)}</div><div class="ts">${ar?'📍'+esc(townOf(ar)||ar)+'<br>':''}${linesShort(o)}</div>${note?`<div class="tmemo">📌 ${esc(note)}</div>`:''}<div class="tv">${yen(o.total)}</div></div>`;
 }
 const orderTiles = (os, kind) => grouped(os, o=>custArea(o.lines[0].customerId, o.lines[0].area), o=>orderTile(o, kind), 'tiles', '件');
 function openOrderSheet(kind, id){
@@ -992,7 +996,7 @@ function openOrderSheet(kind, id){
     + rows.map(l=>`<div class="conf-line"><div>${esc(l.itemName)}<div class="q">${fmtQ(l.qty)}${esc(l.unit||'')} × ${yen(l.unitPrice)}${l.mode&&l.mode!=='いつも'?` <span class="tag o">${esc(l.mode)}</span>`:''}</div></div><div class="p">${yen(l.total)}</div></div>`).join('')
     + `<div class="conf-total"><span>合計</span><b>${yen(o.total)}</b></div>`
     + (isSale ? `<div class="conf-pay ${isCredit(o)?'credit':'cash'}">${isCredit(o)?'📒 掛け（未入金）':o.pay==='入金済'?'✅ 入金済':'💴 現金・受け取り済み'}</div>` : (dn?'<div class="note ok">✅ 配達済みです</div>':''))
-    + (rows[0].note?`<div class="hint">📝 ${esc(rows[0].note)}</div>`:'');
+    + (rows[0].note?`<div class="tmemo" style="background:#fff4c2;border-left:5px solid #e0a800;border-radius:8px;padding:10px 12px;margin-top:10px;font-weight:700;color:#5a4300;font-size:16px">📌 ${esc(rows[0].note)}</div>`:'');
   const tels = telsOf(c).map(t=>({label:`📞 ${esc(t)} に電話する`, href:telHref(t)}));
   const acts = isSale ? [
       {label:'✏️ 編集', cls:'pri', fn:()=>startEditSale(id)},
